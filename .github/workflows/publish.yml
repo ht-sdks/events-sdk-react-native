@@ -2,6 +2,11 @@ name: Publish
 
 on:
   workflow_dispatch:
+    inputs:
+      core_only:
+        description: Publish the React Native core package only
+        type: boolean
+        default: false
     secrets:
       GITHUB_TOKEN:
         required: true
@@ -43,10 +48,15 @@ jobs:
         env:
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
 
-      - name: Publish (All)
-        if: github.event.inputs.workspace == ''
-        run: yarn release
+      - name: Publish
+        run: |
+          if [[ "$CORE_ONLY" == true ]]; then
+            yarn release '--ignore-packages=packages/plugins/**,packages/sovran/**'
+          else
+            yarn release
+          fi
         env:
+          CORE_ONLY: ${{ inputs.core_only }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           YARN_NPM_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 

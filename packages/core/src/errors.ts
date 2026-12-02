@@ -81,7 +81,8 @@ export class JSONError extends HightouchError {
 }
 
 /**
- * Determines whether a failed request should be retried based on the error.
+ * Returns whether a failure is eligible for retry.
+ * HTTP 408, 429, and 5xx responses are retryable.
  */
 export const isRetryableError = (error: unknown): boolean => {
   if (error instanceof NetworkError) {
