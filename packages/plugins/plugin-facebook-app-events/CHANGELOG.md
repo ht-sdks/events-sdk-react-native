@@ -1,5 +1,9 @@
 ### Dependencies
 
+* **@ht-sdks/events-sdk-react-native:** upgraded to 3.0.1
+
+### Dependencies
+
 * **@ht-sdks/events-sdk-react-native:** upgraded to 2.22.1
 * **@ht-sdks/sovran-react-native:** upgraded to 1.2.1
 
