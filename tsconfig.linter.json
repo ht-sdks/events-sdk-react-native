@@ -1,6 +1,7 @@
 {
   "extends": "./tsconfig",
   "compilerOptions": {
+    "allowJs": true,
     "rootDir": ".",
     "baseUrl": ".",
     "paths": {
@@ -32,6 +33,6 @@
     "types": ["jest", "node"],
     "noEmit": true
   },
-  "include": ["packages/**/*", "types.d.ts"],
+  "include": ["packages/**/*", "scripts/publish-npm.mjs", "types.d.ts"],
   "exclude": ["**/__fixtures__/**/*", "**/__snapshots__/**/*", "examples/**/*"]
 }

@@ -5,7 +5,8 @@ module.exports = {
       { preset: 'conventionalcommits' }
     ],
     '@semantic-release/changelog',
-    'semantic-release-yarn',
+    ['semantic-release-yarn', { npmPublish: false }],
+    require.resolve('./scripts/publish-npm.mjs'),
     [
       '@semantic-release/github',
       {
