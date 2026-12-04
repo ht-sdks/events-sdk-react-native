@@ -1,12 +1,6 @@
 name: Publish
 
-on:
-  workflow_dispatch:
-    secrets:
-      GITHUB_TOKEN:
-        required: true
-      NPM_TOKEN:
-        required: true
+on: workflow_dispatch
 
 jobs:
   publish:
@@ -15,6 +9,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      id-token: write
       issues: write
       pull-requests: write
     steps:
@@ -35,20 +30,15 @@ jobs:
           cache: yarn
       # End workaround
 
-      - name: Config and Build
+      - name: Install and Build
         run: |
-          npm config set //registry.npmjs.org/:_authToken ${NPM_TOKEN}
           yarn install --immutable
           yarn build
-        env:
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
 
       - name: Publish (All)
-        if: github.event.inputs.workspace == ''
         run: yarn release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          YARN_NPM_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
       # The default branch ruleset requires pull requests, so semantic-release
       # no longer commits changelogs/version bumps to master directly (see
