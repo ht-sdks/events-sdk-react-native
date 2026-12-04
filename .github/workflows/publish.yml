@@ -79,7 +79,8 @@ jobs:
         run: |
           set -o pipefail
           yarn workspace "$WORKSPACE" version "$VERSION" --immediate
-          yarn workspace "$WORKSPACE" exec node --input-type=module <<'JS' 2>&1 | tee "$RUNNER_TEMP/npm-publish-dry-run.log"
+          # Keep root tools available to Yarn prepack scripts, as yarn release does.
+          yarn exec yarn workspace "$WORKSPACE" exec node --input-type=module <<'JS' 2>&1 | tee "$RUNNER_TEMP/npm-publish-dry-run.log"
           import { resolve } from 'node:path';
           import { pathToFileURL } from 'node:url';
 
