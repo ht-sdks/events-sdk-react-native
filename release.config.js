@@ -6,7 +6,7 @@ module.exports = {
     ],
     '@semantic-release/changelog',
     ['semantic-release-yarn', { npmPublish: false }],
-    require.resolve('./scripts/publish-npm'),
+    require.resolve('./scripts/publish-npm.mjs'),
     [
       '@semantic-release/github',
       {
