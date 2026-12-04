@@ -1,6 +1,22 @@
 name: Publish
 
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: Validate one workspace without publishing
+        type: boolean
+        default: false
+      workspace:
+        description: npm package name for dry-run only
+        type: string
+      version:
+        description: Proposed package version for dry-run only
+        type: string
+      dist-tag:
+        description: npm dist-tag for dry-run only
+        type: string
+        default: latest
 
 jobs:
   publish:
@@ -13,6 +29,24 @@ jobs:
       issues: write
       pull-requests: write
     steps:
+      - name: Validate dry-run inputs
+        env:
+          DRY_RUN: ${{ inputs.dry-run }}
+          WORKSPACE: ${{ inputs.workspace }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          if [[ "$DRY_RUN" != true ]]; then
+            if [[ -n "$WORKSPACE" || -n "$VERSION" ]]; then
+              echo "::error::Enable dry-run when specifying a workspace or version."
+              exit 1
+            fi
+            exit 0
+          fi
+          if [[ ! "$WORKSPACE" =~ ^@ht-sdks/[a-z0-9-]+$ || ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Dry-run requires a scoped workspace name and a version like 3.0.2."
+            exit 1
+          fi
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: true
@@ -35,7 +69,34 @@ jobs:
           yarn install --immutable
           yarn build
 
+      - name: Dry-run npm publish
+        if: inputs.dry-run
+        env:
+          WORKSPACE: ${{ inputs.workspace }}
+          VERSION: ${{ inputs.version }}
+          DIST_TAG: ${{ inputs.dist-tag }}
+        run: |
+          set -o pipefail
+          yarn workspace "$WORKSPACE" version "$VERSION" --immediate
+          yarn workspace "$WORKSPACE" exec node --input-type=module <<'JS' 2>&1 | tee "$RUNNER_TEMP/npm-publish-dry-run.log"
+          import { resolve } from 'node:path';
+          import { pathToFileURL } from 'node:url';
+
+          const { publish } = await import(pathToFileURL(resolve(process.env.GITHUB_WORKSPACE, 'scripts/publish-npm.mjs')));
+          const result = publish({ dryRun: true }, {
+            cwd: process.cwd(),
+            env: process.env,
+            nextRelease: { channel: process.env.DIST_TAG, version: process.env.VERSION }
+          });
+          if (!result) throw new Error('Select a public workspace.');
+          JS
+          if ! grep -qF 'oidc Successfully retrieved and set token' "$RUNNER_TEMP/npm-publish-dry-run.log"; then
+            echo "::error::npm did not confirm a successful OIDC token exchange."
+            exit 1
+          fi
+
       - name: Publish (All)
+        if: "!inputs.dry-run"
         run: yarn release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -45,6 +106,7 @@ jobs:
       # release.config.js). Instead, collect whatever the release generated and
       # open a PR with it.
       - name: Open release PR with changelogs and version bumps
+        if: "!inputs.dry-run"
         run: |
           CHANGED=$(git diff --name-only -- '*CHANGELOG.md' '*package.json')
           if [ -z "$CHANGED" ]; then

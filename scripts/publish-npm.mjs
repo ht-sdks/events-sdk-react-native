@@ -3,7 +3,10 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-export function publish(_, { cwd, env, nextRelease: { channel, version } }) {
+export function publish(
+  { dryRun },
+  { cwd, env, nextRelease: { channel, version } }
+) {
   const { name, private: isPrivate } = JSON.parse(
     readFileSync(join(cwd, 'package.json'), 'utf8')
   );
@@ -20,11 +23,9 @@ export function publish(_, { cwd, env, nextRelease: { channel, version } }) {
   try {
     // Yarn rewrites workspace: dependencies while packing. npm handles the OIDC exchange.
     execFileSync('yarn', ['pack', '--out', tarball], options);
-    execFileSync(
-      'npm',
-      ['publish', tarball, '--access', 'public', '--tag', tag],
-      options
-    );
+    const args = ['publish', tarball, '--access', 'public', '--tag', tag];
+    if (dryRun === true) args.push('--dry-run', '--loglevel=verbose');
+    execFileSync('npm', args, options);
   } finally {
     rmSync(tempDir, { recursive: true, force: true });
   }
